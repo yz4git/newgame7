@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#17152d">
-<title>月灯の遺跡 IV — Wisteria Isles</title>
+<title>月灯の遺跡 V — Wisteria Isles</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#17152d;color:#fff;font-family:system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -21,7 +21,7 @@ button:active{transform:translateY(2px)}
 #loading[hidden]{display:none}
 </style></head>
 <body><main id="stage"><canvas id="game" width="1152" height="1296"></canvas>
-<div id="cover"><h1 id="title">月灯の遺跡</h1><div class="subtitle">WISTERIA ISLES · IV</div><div class="info" id="info">藤の花が咲く五つの浮島を巡り、月の秘宝を取り戻そう。<br><br>左スティック: 移動　剣: 攻撃　羽: ダッシュ<br>◆: 調べる / 結晶起動　灯: 回復<br><br>3つの結晶を起動して、最奥の宝箱を開こう。</div><button id="start">冒険を始める</button></div>
+<div id="cover"><h1 id="title">月灯の遺跡</h1><div class="subtitle">WISTERIA ISLES · V</div><div class="info" id="info">藤の花が咲く五つの異なる景観を巡り、月の秘宝を取り戻そう。<br><br>左スティック: 移動　剣: 攻撃　羽: ダッシュ<br>◆: 調べる / 結晶起動　灯: 回復<br><br>3つの結晶を起動して、最奥の宝箱を開こう。</div><button id="start">冒険を始める</button></div>
 <div id="loading">タイル遺跡を構築しています…</div></main>
 <script>
 'use strict';
@@ -29,7 +29,7 @@ const ASSETS={tiles:'assets/tiles.png',props:'assets/props.png',hero:'assets/her
 const cvs=document.getElementById('game'),ctx=cvs.getContext('2d'),W=1152,H=1296;
 const cover=document.getElementById('cover'), startBtn=document.getElementById('start');
 const imgs={};
-const ready=Promise.all(Object.entries(ASSETS).map(([k,v])=>new Promise((resolve,reject)=>{const i=new Image(); i.onload=()=>{imgs[k]=i; resolve();}; i.onerror=reject; i.src=v;})));
+const ready=Promise.all(Object.entries(ASSETS).map(([k,v])=>new Promise((resolve,reject)=>{const i=new Image(); i.onload=()=>{imgs[k]=i; resolve();}; i.onerror=reject; i.src=v+'?v=4';})));
 const TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), rand=(a,b)=>a+Math.random()*(b-a);
 const TX=[27,145,263,380,498,615,733,850,967,1085,1202,1319];
 const TWI=[103,102,102,103,102,102,103,102,102,103,102,102];
@@ -80,47 +80,90 @@ function buildWallsRect(x0,y0,w,h){for(let x=x0;x<x0+w;x++){setA(solid,x,y0,1);s
 function clearDoor(x,y,w=1,h=1){for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){setA(solid,x+xx,y+yy,0); setA(deco,x+xx,y+yy,null);}}
 
 const chunks=new Map();let mini=null;let seed=7311;function R(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function choose(a){return a[Math.floor(R()*a.length)]}
+const districts=[
+{n:'藤花の庭園',x:15,y:38,c:'#f2c0ec'},
+{n:'崩れた回廊',x:14,y:12,c:'#e0d2ba'},
+{n:'水鏡の森',x:46,y:14,c:'#c0e9d7'},
+{n:'月見の段丘',x:39,y:34,c:'#d0c3ff'},
+{n:'月輪の聖域',x:55,y:42,c:'#ffe2ae'}];
 function genMap(){
-  seed=7311;chunks.clear();mini=null;
-  ground=[];deco=[];solid=[];water=[];bridge=[];props=[];crystals=[];chest=null;enemies=[];particles=[];floaters=[];
-  fill(ground,'water0');fill(deco,null);fill(solid,0);fill(water,1);fill(bridge,null);
-  for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){let i=idx(x,y);ground[i]=choose(['water0','water0','water1','water1','water2','water0','waterLily']);if(R()<.025)ground[i]='waterLotus'}
-  const stone=['floor0','floor0','floor1','floor2','floorM','floorM'], moss=['grass0','grass1','grass2','grass3','floorM','floorFlower'];
-  function land(x,y,kind){setA(water,x,y,0);setA(ground,x,y,kind);setA(deco,x,y,null)}
-  function island(x0,y0,w,h,style){for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){let u=x-x0,v=y-y0;if((u<2||u>=w-2)&&(v<2||v>=h-2)&&((Math.min(u,w-1-u)+Math.min(v,h-1-v))<2))continue;let border=u<2||u>=w-2||v<2||v>=h-2;land(x,y,choose(border?moss:style))}}
-  island(5,27,22,20,stone);island(4,5,21,16,stone);island(35,5,24,18,['grass0','grass2','floorM','floorFlower','floor0']);island(32,26,16,16,stone);island(49,31,12,17,stone);
-  function road(x0,y0,x1,y1,wood=false){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(water[idx(x,y)]){land(x,y,wood?'plank':'floor0');setA(bridge,x,y,wood?'plank':'floor0')}else land(x,y,choose(stone))}}
-  road(13,18,16,29);road(22,11,37,14,true);road(24,33,34,36);road(40,20,43,28,true);road(46,35,50,38);road(13,30,16,43);road(36,11,55,14);road(54,34,56,45);
-  for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){let i=idx(x,y);if(water[i]&&!water[idx(x,y-1)]&&!bridge[idx(x,y-1)])deco[i]=R()<.28?'cliffFlower':'cliff';}
-  // Distinct waterfall spills on the elevated plazas.
-  for(let [x,y] of [[20,47],[21,47],[22,47],[8,21],[9,21],[45,23],[46,23],[47,23],[36,42],[37,42]])if(water[idx(x,y)])deco[idx(x,y)]='waterfall';
-  function prop(name,x,y,w,h,block=false){let px=(x+.5)*TILE,py=(y+.72)*TILE;addProp(name,px,py,w,h);if(block&&passTile(x,y))solid[idx(x,y)]=1}
-  function plaza(x0,y0,w,h){for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(!water[idx(x,y)])ground[idx(x,y)]=choose(stone)}
-  plaza(8,29,15,13);plaza(7,7,15,11);plaza(38,8,17,11);plaza(34,29,12,10);plaza(51,34,8,12);
-  for(let [x,y] of [[14,35],[14,12],[46,13],[39,33],[55,39]]){ground[idx(x,y)]='emblem';ground[idx(x-1,y)]='floorDecor';ground[idx(x+1,y)]='floorDecor'}
-  // Walls form open courtyards, instead of inaccessible boxed rooms.
-  function wallLine(x0,x1,y,openA,openB){for(let x=x0;x<=x1;x++){if(x>=openA&&x<=openB)continue;if(!water[idx(x,y)]){solid[idx(x,y)]=1;deco[idx(x,y)]=x%4===0?'wall1':'wall0'}}}
-  wallLine(7,24,29,13,16);wallLine(6,22,7,13,16);wallLine(36,57,7,44,47);wallLine(33,46,28,39,42);wallLine(50,59,33,54,56);
-  for(let [x,y] of [[14,29],[14,8],[45,8],[40,28],[55,33]])prop('arch',x,y,240,228);
-  // Back walls and vertical landmarks.
-  for(let [x,y] of [[8,30],[22,30],[7,8],[21,8],[37,8],[55,8],[34,29],[45,29],[51,34],[58,34]])prop('lanternWall',x,y,135,172,true);
-  for(let [x,y] of [[9,34],[20,34],[12,42],[17,42],[8,14],[20,14],[38,12],[53,12],[35,35],[44,35],[51,42],[58,42]])prop('lanternPed',x,y,85,129,true);
-  for(let [x,y] of [[9,39],[21,39],[6,17],[22,17],[38,18],[55,18],[33,38],[46,38],[51,46],[58,46]])prop('bridgeBanner',x,y,182,161,true);
-  for(let [x,y] of [[7,44],[24,43],[6,10],[21,10],[37,17],[56,16],[33,40],[46,40]])prop('tree',x,y,235,210,true);
-  for(let [x,y] of [[6,30],[24,31],[6,19],[23,18],[36,20],[57,20],[33,30],[46,30],[50,44],[59,44]])prop('bush',x,y,168,122,true);
-  for(let [x,y] of [[11,31],[19,31],[10,9],[18,9],[42,9],[50,9],[37,30],[44,30],[53,35],[57,35]])prop('pillarTall',x,y,76,159,true);
-  for(let [x,y] of [[10,40],[20,41],[9,17],[19,17],[40,18],[52,18],[35,39],[43,39],[52,45],[57,45]])prop('pillarBroken',x,y,100,119,true);
-  for(let [x,y] of [[8,32],[22,32],[7,9],[21,9],[37,9],[55,9],[34,30],[45,30],[51,35],[58,35]])prop('wisteriaHang',x,y,190,166);
-  prop('statue',14,10,150,185,true);prop('statue',45,10,160,197,true);prop('statue',55,35,155,191,true);
-  for(let [x,y] of [[8,42],[21,44],[7,18],[22,19],[37,19],[56,19],[34,40],[45,40],[51,45]])prop('rubble',x,y,150,84,true);
-  for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){if(water[idx(x,y)]||solid[idx(x,y)]||bridge[idx(x,y)])continue;let edge=water[idx(x-1,y)]||water[idx(x+1,y)]||water[idx(x,y-1)]||water[idx(x,y+1)];if(edge&&R()<.22)ground[idx(x,y)]='floorFlower'}
-  const xy=(x,y)=>({x:(x+.5)*TILE,y:(y+.5)*TILE});
-  crystals=[[14,13],[46,14],[39,34]].map(([x,y])=>({...xy(x,y),on:false}));
-  chest={...xy(55,44),open:false};
-  const spawns=[[12,34],[18,36],[14,16],[19,13],[9,12],[43,15],[49,15],[46,19],[37,34],[42,36],[40,38],[55,39],[53,41],[57,41]];
-  enemies=spawns.map(([x,y],i)=>makeEnemy(x*TILE+TILE/2,y*TILE+TILE/2,i===11));
-  for(let o of [...crystals,chest,...enemies]){let tx=Math.floor(o.x/TILE),ty=Math.floor(o.y/TILE);if(!passTile(tx,ty)){solid[idx(tx,ty)]=0;water[idx(tx,ty)]=0;ground[idx(tx,ty)]='floor0';deco[idx(tx,ty)]=null}}
+ seed=7311;chunks.clear();mini=null;
+ ground=[];deco=[];solid=[];water=[];bridge=[];props=[];crystals=[];chest=null;enemies=[];particles=[];floaters=[];
+ fill(ground,'water0');fill(deco,null);fill(solid,0);fill(water,1);fill(bridge,null);
+ const roadMask=new Set();
+ const field=(x,y)=>Math.sin(x*.47+y*.15)+Math.sin(y*.63-x*.21)+.45*Math.cos(x*.92-y*.72);
+ const stone=['floor0','floor0','floor1','floor2'];
+ const grass=['grass0','grass1','grass2','grass3'];
+ function land(x,y,t){if(x<1||x>=MAP_W-1||y<1||y>=MAP_H-1)return;setA(water,x,y,0);setA(ground,x,y,t);setA(deco,x,y,null)}
+ function polygon(points,kind){for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){let inP=false;for(let i=0,j=points.length-1;i<points.length;j=i++){let a=points[i],b=points[j];if((a[1]>y+.5)!=(b[1]>y+.5)&&x+.5<(b[0]-a[0])*(y+.5-a[1])/(b[1]-a[1])+a[0])inP=!inP}if(inP){let f=field(x,y);land(x,y,kind==='garden'?(f>.65?'floorFlower':f>-.4?choose(grass):'floorM'):kind==='forest'?(f>.8?'flowers':f>-.8?choose(grass):'floorM'):kind==='ruin'?(f>.85?'floorM':f<-.8?'floor2':choose(stone)):kind==='terrace'?(f>.65?'floorM':choose(stone)):choose(stone))}}}
+ for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){let f=field(x*.65,y*.65);ground[idx(x,y)]=f>1.45?'waterLily':f>.45?'water1':f<-.75?'water2':'water0';if(f>1.65&&R()<.075)ground[idx(x,y)]='waterLotus'}
+ // Five individually composed silhouettes, rather than rectangular templates.
+ polygon([[4,35],[7,29],[12,27],[18,27],[19,30],[24,30],[27,35],[26,42],[22,45],[22,48],[12,49],[8,46],[5,43]],'garden');
+ polygon([[3,8],[8,5],[19,5],[23,8],[23,13],[26,15],[23,19],[18,22],[11,21],[11,18],[5,18],[3,14]],'ruin');
+ polygon([[33,8],[39,4],[49,4],[51,7],[57,6],[61,12],[59,18],[55,22],[49,24],[44,21],[39,22],[34,17],[31,13]],'forest');
+ polygon([[33,26],[40,24],[46,27],[48,32],[46,37],[44,41],[37,44],[32,40],[30,35],[30,30]],'terrace');
+ polygon([[51,29],[58,29],[61,33],[62,41],[59,48],[54,49],[49,45],[48,38]],'sanctum');
+ function disk(x,y,r,t,cut=false){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<1||yy<1||xx>=MAP_W-1||yy>=MAP_H-1||Math.hypot(xx-x,yy-y)>r+.15||water[idx(xx,yy)])continue;let i=idx(xx,yy);if(cut){water[i]=1;ground[i]=Math.hypot(xx-x,yy-y)<r-1?'water0':'waterLily';deco[i]=null}else ground[i]=typeof t==='function'?t(xx,yy):t}}
+ // Lakes are real collision volumes; paths curl around them.
+ disk(9,36,2.5,'',true);disk(21,41,2.3,'',true);
+ disk(39,13,2.7,'',true);disk(52,11,3.4,'',true);disk(50,19,2.2,'',true);
+ disk(34,36,1.4,'',true);
+ function route(points,r=1,wood=false){for(let j=1;j<points.length;j++){let [ax,ay]=points[j-1],[bx,by]=points[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)*3));for(let k=0;k<=n;k++){let x=Math.round(ax+(bx-ax)*k/n),y=Math.round(ay+(by-ay)*k/n);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(r>1&&Math.hypot(dx,dy)>r+.1)continue;let xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=MAP_W-1||yy>=MAP_H-1)continue;let i=idx(xx,yy),was=water[i];roadMask.add(i);if(was){land(xx,yy,wood?'plank':'floor0');bridge[i]=wood?(Math.abs(bx-ax)>Math.abs(by-ay)?'plank':'plank2'):'floor0'}else if(!bridge[i])ground[i]=(xx+yy)%9===0?'floorM':choose(stone);solid[i]=0;deco[i]=null;}}}}
+ // Branching garden loops, crooked causeways and narrower transitional passages.
+ route([[14,38],[14,33],[16,30],[18,28],[17,23],[15,20],[14,15],[14,13]],1,true);
+ route([[14,38],[16,42],[18,45],[12,46],[8,42],[7,39]],0);
+ route([[14,38],[17,36],[21,35],[24,36],[27,35],[31,34],[36,34],[39,34]],1,true);
+ route([[14,13],[19,12],[23,12],[27,10],[31,11],[35,10],[41,10],[44,12],[46,14]],1,true);
+ route([[46,14],[46,18],[43,21],[42,25],[40,28],[39,34]],1,true);
+ route([[39,34],[42,35],[44,37],[47,38],[50,38],[54,39],[55,44]],1,true);
+ route([[14,13],[10,12],[8,9],[13,8],[19,9]],0);
+ route([[46,14],[48,16],[55,16],[57,13]],0);
+ route([[39,34],[38,38],[40,40],[44,38]],0);
+ // Distinct plazas and architectural floor plans, not repeated random squares.
+ disk(14,13,3.5,(x,y)=>Math.max(Math.abs(x-14),Math.abs(y-13))===3?'floorM':(x+y)%2?'floor1':'floor0');
+ disk(46,14,2.7,(x,y)=>Math.hypot(x-46,y-14)>1.7?'floorFlower':'floorM');
+ disk(39,34,3.4,(x,y)=>Math.abs(x-39)===2||Math.abs(y-34)===2?'floorDecor':choose(stone));
+ disk(55,41,4.5,(x,y)=>Math.hypot(x-55,y-41)>3.5?'floorDecor':(x===55||y===41?'floor1':'floor0'));
+ for(let [x,y] of [[14,13],[39,34],[55,39],[55,44]])if(!water[idx(x,y)])ground[idx(x,y)]='emblem';
+ // Broken masonry, asymmetric garden edges, and sanctuary colonnades.
+ function wall(x,y,t='wall0'){let i=idx(x,y);if(x<1||y<1||x>=MAP_W-1||y>=MAP_H-1||water[i]||roadMask.has(i))return;solid[i]=1;deco[i]=t;}
+ for(let x=7;x<=12;x++)wall(x,7,x%3?'wall0':'wall1');
+ for(let x=16;x<=21;x++)wall(x,7);
+ for(let y=8;y<=15;y++)if(y!==12)wall(6,y,'wall1');
+ for(let x=17;x<=22;x++)wall(x,17,'wall1');
+ for(let y=32;y<=36;y++)wall(51,y);
+ for(let y=32;y<=36;y++)wall(59,y,'wall1');
+ for(let x=52;x<=58;x++)if(x!==55&&x!==54&&x!==56)wall(x,31);
+ for(let x=35;x<=37;x++)wall(x,29,'wall1');
+ for(let x=42;x<=44;x++)wall(x,31,'wall0');
+ // Coastline uses land adjacency rather than decorative grids.
+ for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){let i=idx(x,y);if(!water[i])continue;let north=!water[idx(x,y-1)],south=!water[idx(x,y+1)],west=!water[idx(x-1,y)],east=!water[idx(x+1,y)];if(north&&!bridge[idx(x,y-1)])deco[i]=(field(x,y)>.45?'cliffFlower':'cliff');else if((south||west||east)&&!north)deco[i]=west||east?'shore1':'shore0';}
+ for(let [x,y] of [[12,49],[13,49],[14,49],[19,22],[20,21],[43,44],[44,42],[55,49],[56,49]])if(water[idx(x,y)]&&!water[idx(x,y-1)])deco[idx(x,y)]='waterfall';
+ const occupied=new Set();
+ function prop(name,x,y,w,h,block=false){let i=idx(x,y);if(x<1||y<1||x>=MAP_W-1||y>=MAP_H-1||water[i]||solid[i]||occupied.has(i)||(block&&roadMask.has(i)))return;occupied.add(i);addProp(name,(x+.5)*TILE,(y+.72)*TILE,w,h);if(block)solid[i]=1;}
+ const groups=[
+ ['tree',[[8,31],[11,30],[20,31],[24,39],[10,44],[17,47],[35,8],[37,16],[42,6],[47,7],[55,8],[57,18],[53,21],[42,22],[35,40]],true,245,218],
+ ['bush',[[7,33],[10,33],[12,35],[8,39],[19,39],[23,38],[19,46],[11,47],[35,14],[37,18],[42,16],[44,8],[49,7],[55,13],[58,15],[48,21],[36,38]],true,148,108],
+ ['wisteriaHang',[[9,32],[11,31],[20,32],[23,40],[42,7],[48,8],[56,9],[58,18],[53,20],[36,39]],false,198,174],
+ ['lanternPed',[[12,32],[18,32],[12,40],[16,40],[13,46],[20,35],[11,14],[16,15],[19,10],[44,13],[48,13],[45,19],[36,33],[41,33],[39,39],[53,40],[57,40],[53,45],[57,45]],true,78,120],
+ ['pillarTall',[[8,8],[11,8],[17,8],[20,8],[8,15],[19,16],[36,30],[43,29],[36,39],[43,39],[52,34],[58,34],[52,37],[58,37],[52,42],[58,42],[52,46],[58,46]],true,83,167],
+ ['pillarBroken',[[7,10],[9,16],[12,17],[20,11],[22,16],[34,31],[43,32],[45,35],[51,43]],true,103,119],
+ ['rubble',[[8,11],[10,15],[18,11],[21,18],[7,16],[35,28],[43,30],[45,39],[50,34]],true,145,83],
+ ['lanternWall',[[10,9],[18,9],[53,32],[57,32],[52,44],[58,44]],true,120,158],
+ ['bridgeBanner',[[16,28],[22,13],[33,11],[43,25],[31,34],[47,37]],false,164,149],
+ ['statue',[[14,9],[39,29],[55,33],[55,46]],true,156,192],
+ ['arch',[[14,15],[17,24],[41,26],[55,35]],false,228,210]
+ ];
+ for(let [name,points,block,w,h] of groups)for(let [x,y] of points)prop(name,x,y,w,h,block);
+ // Reserve objective tiles and a clear approach.
+ const xy=(x,y)=>({x:(x+.5)*TILE,y:(y+.5)*TILE});
+ crystals=[[14,13],[46,14],[39,34]].map(([x,y])=>({...xy(x,y),on:false}));
+ chest={...xy(55,44),open:false};
+ const spawns=[[12,34],[18,36],[14,16],[19,13],[9,12],[43,15],[49,15],[46,19],[37,34],[42,36],[40,38],[55,39],[53,41],[57,41]];
+ enemies=spawns.map(([x,y],i)=>makeEnemy(x*TILE+TILE/2,y*TILE+TILE/2,i===11));
+ for(let o of [...crystals,chest,...enemies,xy(14,38)]){let tx=Math.floor(o.x/TILE),ty=Math.floor(o.y/TILE),i=idx(tx,ty);if(!passTile(tx,ty)){solid[i]=0;water[i]=0;ground[i]='floor0';deco[i]=null;props=props.filter(p=>Math.floor(p.x/TILE)!==tx||Math.floor(p.y/TILE)!==ty)}}
 }
+
 
 function reset(){ genMap(); p={x:14*TILE+TILE/2,y:38*TILE+TILE/2,hp:6,mp:100,dx:1,dy:0,face:1,walk:0,atk:0,cd:0,dash:0,dashCd:0,inv:0,hurt:0,potions:2}; cam={x:clamp(p.x-W/2,0,WORLD_W-W), y:clamp(p.y-H/2,0,WORLD_H-H)}; score=0; state='play'; toast=''; toastT=0; flash=0; shake=0; keys.clear(); hold.clear(); joy.id=null; joy.dx=joy.dy=0; joy.px=joy.x; joy.py=joy.y; speak('3つの結晶を探そう',3); cover.classList.add('hidden'); }
 function enemyHit(e,dmg){if(e.dead)return; e.hp-=dmg; e.hurt=.16; e.stun=.22; e.wind=0; e.cd=.5; const dx=e.x-p.x,dy=e.y-p.y,l=Math.hypot(dx,dy)||1; move(e,dx/l*22,dy/l*22); burst(e.x,e.y-20,e.boss?'#ffd2ff':'#e2f0ff',14,180); floating(e.x,e.y-55,'-'+dmg,e.boss?'#ffd4fa':'#fff6bd'); shake=6; if(e.hp<=0){e.dead=true; score+=e.boss?500:70; burst(e.x,e.y-20,e.boss?'#ffb8ff':'#a7caff',24,220);}}
@@ -155,7 +198,7 @@ function lighting(){// pixelcore-inspired world-space light, contact shadows and
 ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle='#22245515';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='screen';for(let pr of props){if(!pr.name.startsWith('lantern'))continue;let x=pr.x-cam.x,y=pr.y-cam.y-pr.h*.65;if(x<-220||x>W+220||y<-220||y>H+220)continue;glow(x,y,165,'rgba(255,154,75,'+(.15+.025*Math.sin(clock*5+pr.x))+')')}for(let c of crystals)glow(c.x-cam.x,c.y-cam.y-55,140,'#c678ff25');ctx.restore();for(let i=0;i<32;i++){let x=(i*173.7+clock*(8+i%7))%W,y=(i*111.1+clock*(11+i%5))%H;ctx.fillStyle=i%2?'#fcb6e985':'#cf9ffc65';ctx.fillRect(x,y,4,3);ctx.fillRect(x+2,y+3,3,3)}}
 
 function draw(){ ctx.clearRect(0,0,W,H); ctx.save(); if(shake>0) ctx.translate(rand(-shake,shake),rand(-shake,shake)); drawMap(); const drawables=worldObjects(); for(const e of enemies) if(!e.dead) drawables.push({y:e.y, fn:()=>drawEnemy(e)}); drawables.push({y:p.y, fn:drawHero}); drawables.sort((a,b)=>a.y-b.y).forEach(o=>o.fn()); for(const a of particles){ctx.globalAlpha=clamp(a.l/a.max,0,1); ctx.fillStyle=a.c; ctx.fillRect(a.x-cam.x,a.y-cam.y,a.size,a.size); ctx.globalAlpha=1;} for(const a of floaters){ctx.globalAlpha=clamp(a.l*3,0,1); text(a.s,a.x-cam.x,a.y-cam.y,27,a.c); ctx.globalAlpha=1;} lighting();ctx.restore(); drawHUD(); if(flash>0){ctx.fillStyle=`rgba(250,195,255,${flash*1.4})`; ctx.fillRect(0,0,W,H);} }
-function drawHUD(){ ctx.fillStyle='#201835c9'; ctx.fillRect(0,0,W,108); for(let i=0;i<6;i++) text(i<p.hp?'♥':'♡',48+i*49,40,43,i<p.hp?'#ff86bc':'#665477'); ctx.fillStyle='#493f68'; ctx.fillRect(26,75,290,16); ctx.fillStyle='#a3e1ff'; ctx.fillRect(26,75,290*p.mp/100,16); ctx.fillStyle='#1e1739ee'; ctx.fillRect(15,105,630,56); text('結晶 '+crystals.filter(v=>v.on).length+'/3　✦ '+score+'　'+(enemies.filter(e=>!e.dead).length)+'体',28,132,24,'#f9ddff','left'); ctx.fillStyle='#201a38ee';ctx.fillRect(920,8,222,176);if(!mini){mini=document.createElement('canvas');mini.width=MAP_W;mini.height=MAP_H;let q=mini.getContext('2d');for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){let i=idx(x,y);q.fillStyle=water[i]?'#323965':solid[i]?'#5e4c7a':'#b99bbd';q.fillRect(x,y,1,1)}}ctx.drawImage(mini,936,18,190,145);for(let c of crystals){ctx.fillStyle=c.on?'#f8df9d':'#f3a9ff';ctx.fillRect(936+c.x/WORLD_W*190-3,18+c.y/WORLD_H*145-3,6,6)}ctx.fillStyle='#fff6d7';ctx.fillRect(936+p.x/WORLD_W*190-3,18+p.y/WORLD_H*145-3,6,6);if(toastT>0){ ctx.fillStyle='#21152ee3'; ctx.fillRect(164,174,824,58); ctx.strokeStyle='#d9acf18c'; ctx.lineWidth=2; ctx.strokeRect(164,174,824,58); text(toast,576,203,27,'#fff1ff'); } ctx.fillStyle='rgba(52,35,70,0.72)'; ctx.beginPath(); ctx.arc(joy.x,joy.y,joy.r,0,TAU); ctx.fill(); ctx.strokeStyle='#dec2f4'; ctx.lineWidth=4; ctx.stroke(); ctx.beginPath(); ctx.arc(joy.px,joy.py,36,0,TAU); ctx.fillStyle='#b295d5'; ctx.fill(); for(const [name,b] of Object.entries(buttons)){ const pressed=[...hold.values()].includes(name); ctx.fillStyle=pressed?'rgba(235,196,255,0.28)':'rgba(52,35,70,0.72)'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,TAU); ctx.fill(); ctx.strokeStyle='#dec2f4'; ctx.lineWidth=4; ctx.stroke(); text(name==='attack'?'⚔':name==='dash'?'➜':name==='interact'?'◆':'✚',b.x,b.y,name==='attack'?52:36,'#fff3ff'); if(name==='heal') text(String(p.potions),b.x+30,b.y+28,22,'#fff4c9'); } text('剣',1056,1170,18,'#f9e9ff'); text('羽',959,1078,18,'#f9e9ff'); text('調',1065,1010,18,'#f9e9ff'); text('灯',575,1260,18,'#f9e9ff'); }
+function drawHUD(){ ctx.fillStyle='#201835c9'; ctx.fillRect(0,0,W,108); for(let i=0;i<6;i++) text(i<p.hp?'♥':'♡',48+i*49,40,43,i<p.hp?'#ff86bc':'#665477'); ctx.fillStyle='#493f68'; ctx.fillRect(26,75,290,16); ctx.fillStyle='#a3e1ff'; ctx.fillRect(26,75,290*p.mp/100,16); ctx.fillStyle='#1e1739ee'; ctx.fillRect(15,105,630,56); text('結晶 '+crystals.filter(v=>v.on).length+'/3　✦ '+score+'　'+(enemies.filter(e=>!e.dead).length)+'体',28,132,24,'#f9ddff','left'); ctx.fillStyle='#201a38ee';ctx.fillRect(920,8,222,176);if(!mini){mini=document.createElement('canvas');mini.width=MAP_W;mini.height=MAP_H;let q=mini.getContext('2d');for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){let i=idx(x,y);q.fillStyle=water[i]?'#323965':solid[i]?'#5e4c7a':'#b99bbd';q.fillRect(x,y,1,1)}}ctx.drawImage(mini,936,18,190,145);for(let c of crystals){ctx.fillStyle=c.on?'#f8df9d':'#f3a9ff';ctx.fillRect(936+c.x/WORLD_W*190-3,18+c.y/WORLD_H*145-3,6,6)}ctx.fillStyle='#fff6d7';ctx.fillRect(936+p.x/WORLD_W*190-3,18+p.y/WORLD_H*145-3,6,6);const d=districts.reduce((a,b)=>Math.hypot(p.x/TILE-a.x,p.y/TILE-a.y)<Math.hypot(p.x/TILE-b.x,p.y/TILE-b.y)?a:b);text(d.n,28,188,24,d.c,'left');if(toastT>0){ ctx.fillStyle='#21152ee3'; ctx.fillRect(164,174,824,58); ctx.strokeStyle='#d9acf18c'; ctx.lineWidth=2; ctx.strokeRect(164,174,824,58); text(toast,576,203,27,'#fff1ff'); } ctx.fillStyle='rgba(52,35,70,0.72)'; ctx.beginPath(); ctx.arc(joy.x,joy.y,joy.r,0,TAU); ctx.fill(); ctx.strokeStyle='#dec2f4'; ctx.lineWidth=4; ctx.stroke(); ctx.beginPath(); ctx.arc(joy.px,joy.py,36,0,TAU); ctx.fillStyle='#b295d5'; ctx.fill(); for(const [name,b] of Object.entries(buttons)){ const pressed=[...hold.values()].includes(name); ctx.fillStyle=pressed?'rgba(235,196,255,0.28)':'rgba(52,35,70,0.72)'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,TAU); ctx.fill(); ctx.strokeStyle='#dec2f4'; ctx.lineWidth=4; ctx.stroke(); text(name==='attack'?'⚔':name==='dash'?'➜':name==='interact'?'◆':'✚',b.x,b.y,name==='attack'?52:36,'#fff3ff'); if(name==='heal') text(String(p.potions),b.x+30,b.y+28,22,'#fff4c9'); } text('剣',1056,1170,18,'#f9e9ff'); text('羽',959,1078,18,'#f9e9ff'); text('調',1065,1010,18,'#f9e9ff'); text('灯',575,1260,18,'#f9e9ff'); }
 let lastTime=0; function loop(ts){ const dt=Math.min(.034,(ts-lastTime)/1000||0); lastTime=ts; update(dt); draw(); requestAnimationFrame(loop); }
 function point(ev){const r=cvs.getBoundingClientRect(); return {x:(ev.clientX-r.left)/r.width*W, y:(ev.clientY-r.top)/r.height*H};}
 function stick(pos){ const dx=pos.x-joy.x, dy=pos.y-joy.y, l=Math.hypot(dx,dy), n=Math.max(l,58); joy.dx=dx/n; joy.dy=dy/n; const s=Math.min(l,65)/(l||1); joy.px=joy.x+dx*s; joy.py=joy.y+dy*s; }
